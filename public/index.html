@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Adda — private chat rooms</title>
+  <meta name="description" content="Create a private chat room, share the key, and talk. Messages are encrypted on your device.">
+  <meta name="theme-color" content="#1E4D3E">
+  <!-- Set content to your repository URL to show a "Source code" link. -->
+  <meta name="adda-source" content="https://github.com/michaelnce17/adda-chat">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F4C21B'/%3E%3Crect x='3' y='3' width='26' height='26' rx='5' fill='none' stroke='%2315231D' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='16' r='4.5' fill='none' stroke='%2315231D' stroke-width='2.5'/%3E%3Cpath d='M16.5 16H25M22 16v3.5' stroke='%2315231D' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ============ Home ============ -->
+<main id="home" class="view home">
+  <div class="home-inner">
+    <header class="brand">
+      <span class="wordmark" aria-label="Adda">ADDA</span>
+    </header>
+
+    <h1 class="home-title">Private chat rooms. Share a key, start talking.</h1>
+    <p class="home-lede">Every room has its own key. Messages are locked with that key on your device, so the server only ever holds scrambled text.</p>
+
+    <p id="invite-note" class="invite-note" hidden>You've been invited to a room. Add your name to join.</p>
+
+    <form id="home-form" class="home-form" autocomplete="off">
+      <label class="field">
+        <span class="field-label">Your name</span>
+        <input id="name-input" name="name" maxlength="32" placeholder="What should people call you?" required>
+      </label>
+
+      <button type="button" id="create-btn" class="btn btn-primary btn-wide">Create a room</button>
+
+      <div class="or"><span>or join one</span></div>
+
+      <label class="field">
+        <span class="field-label">Room key</span>
+        <div class="join-row">
+          <input id="key-input" name="key" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters">
+          <button type="submit" id="join-btn" class="btn btn-dark">Join</button>
+        </div>
+      </label>
+      <p id="home-error" class="form-error" role="alert" hidden></p>
+    </form>
+
+    <section id="recent" class="recent" hidden>
+      <h2 class="section-title">Your rooms</h2>
+      <ul id="recent-list" class="recent-list"></ul>
+      <p class="hint">Saved on this device only.</p>
+    </section>
+
+    <details class="how">
+      <summary>How it works</summary>
+      <ol>
+        <li>Create a room. You get a 20-character key.</li>
+        <li>Send the key or the invite link to the people you want in the room.</li>
+        <li>Everyone who has the key can read and post. Without the key, the messages can't be read, even by whoever runs the server.</li>
+      </ol>
+      <p>Rooms keep the last 200 messages and are deleted after 7 days without activity.</p>
+    </details>
+
+    <footer class="home-foot">
+      Free and open source, MIT licensed.
+      <a id="source-link" href="#" target="_blank" rel="noopener" hidden>Source code</a>
+    </footer>
+  </div>
+</main>
+
+<!-- ============ Room ============ -->
+<section id="room" class="view room" hidden>
+  <header class="room-bar">
+    <button class="icon-btn" id="back-btn" aria-label="Back to rooms">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <div class="room-id">
+      <h1 id="room-name" class="room-name"></h1>
+      <button id="presence" class="presence" aria-label="People in this room">
+        <span class="dot" id="conn-dot"></span><span id="presence-text">Connecting…</span>
+      </button>
+    </div>
+    <button class="key-chip" id="share-btn" aria-label="Show room key and invite people">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3" /></svg>
+      <span>Invite</span>
+    </button>
+    <div class="menu-wrap">
+      <button class="icon-btn" id="menu-btn" aria-label="More options" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" class="fill" /><circle cx="12" cy="12" r="1.6" class="fill" /><circle cx="12" cy="19" r="1.6" class="fill" /></svg>
+      </button>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button role="menuitem" data-action="rename">Rename room</button>
+        <button role="menuitem" data-action="clear" class="danger">Clear history for everyone</button>
+        <button role="menuitem" data-action="forget">Leave and forget this room</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="scroller" class="scroller">
+    <div id="log" class="log" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div id="empty" class="empty" hidden>
+      <p class="empty-title">No messages yet</p>
+      <p>Invite people with the room key, then say hello.</p>
+      <button class="btn btn-primary" id="empty-share">Invite people</button>
+    </div>
+    <div id="unlocking" class="unlocking">Unlocking room…</div>
+  </div>
+
+  <div class="typing" id="typing" aria-live="polite"></div>
+
+  <form id="composer" class="composer" autocomplete="off">
+    <textarea id="msg-input" rows="1" maxlength="4000" placeholder="Message" aria-label="Message"></textarea>
+    <button type="submit" class="send-btn" id="send-btn" aria-label="Send">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z" /></svg>
+    </button>
+  </form>
+</section>
+
+<!-- ============ Share dialog ============ -->
+<dialog id="share-dialog" class="sheet">
+  <form method="dialog" class="sheet-inner">
+    <h2 id="share-title" class="sheet-title">Invite people</h2>
+    <p id="share-sub" class="sheet-sub">Send this key to anyone you want in the room.</p>
+    <div class="plate" id="plate" aria-label="Room key"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-primary" id="copy-link">Copy invite link</button>
+      <button type="button" class="btn btn-ghost" id="copy-key">Copy key</button>
+      <button type="button" class="btn btn-ghost" id="native-share" hidden>Share…</button>
+    </div>
+    <p class="warn">Anyone with this key can read and post here. Send it only to people you trust.</p>
+    <div id="people" class="people"></div>
+    <button value="close" class="btn btn-dark btn-wide">Done</button>
+  </form>
+</dialog>
+
+<!-- ============ Confirm dialog ============ -->
+<dialog id="confirm-dialog" class="sheet">
+  <form method="dialog" class="sheet-inner">
+    <h2 class="sheet-title" id="confirm-title"></h2>
+    <p class="sheet-sub" id="confirm-body"></p>
+    <div class="sheet-actions">
+      <button value="ok" class="btn btn-danger" id="confirm-ok"></button>
+      <button value="cancel" class="btn btn-ghost">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ Rename dialog ============ -->
+<dialog id="rename-dialog" class="sheet">
+  <form method="dialog" class="sheet-inner">
+    <h2 class="sheet-title">Rename room</h2>
+    <p class="sheet-sub">The name is only saved on this device. Others won't see it.</p>
+    <label class="field">
+      <span class="field-label">Room name</span>
+      <input id="rename-input" maxlength="40">
+    </label>
+    <div class="sheet-actions">
+      <button value="ok" class="btn btn-primary">Save name</button>
+      <button value="cancel" class="btn btn-ghost">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>
