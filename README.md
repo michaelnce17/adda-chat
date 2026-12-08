@@ -139,3 +139,4 @@ URL.
 
 MIT. See [LICENSE](LICENSE). Fonts: Bungee and Atkinson Hyperlegible, both
 under the SIL Open Font License 1.1 (licence files in `public/fonts/`).
+
