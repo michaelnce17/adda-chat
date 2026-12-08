@@ -1,0 +1,14 @@
+{
+  "name": "adda-chatter",
+  "version": "1.0.0",
+  "description": "Private, end-to-end encrypted chat rooms. Create a room, share the key, chat. Runs free on Cloudflare Workers.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  },
+  "private": true
+}
